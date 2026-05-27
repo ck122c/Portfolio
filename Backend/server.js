@@ -1035,6 +1035,22 @@ async function ensureColumn(tableName, columnName, definitionSql) {
   }
 }
 
+async function ensureIdSequence(tableName) {
+  const safeTable = String(tableName || '').trim();
+  if (!/^[a-z_][a-z0-9_]*$/i.test(safeTable)) return;
+
+  await ensureColumn(safeTable, 'id', 'BIGSERIAL PRIMARY KEY');
+
+  const sequenceName = `${safeTable}_id_seq`;
+  const rows = await q("SELECT pg_get_serial_sequence(?, 'id') AS sequence_name", [safeTable]);
+  if (!rows[0]?.sequence_name) {
+    await q(`CREATE SEQUENCE IF NOT EXISTS ${sequenceName}`);
+    await q(`ALTER SEQUENCE ${sequenceName} OWNED BY ${safeTable}.id`);
+    await q(`ALTER TABLE ${safeTable} ALTER COLUMN id SET DEFAULT nextval('${sequenceName}'::regclass)`);
+  }
+  await q(`SELECT setval('${sequenceName}'::regclass, COALESCE((SELECT MAX(id) FROM ${safeTable}), 0) + 1, false)`);
+}
+
 async function findUniqueSlug(tableName, titleValue, excludeId = 0) {
   const safeTable = String(tableName || '').trim();
   if (!['projects', 'blogs'].includes(safeTable)) return '';
@@ -1179,6 +1195,30 @@ async function ensureSchema() {
 
   for (const statement of schemaStatements) {
     await q(statement);
+  }
+
+  const idSequenceTables = [
+    'contacts',
+    'contact_settings',
+    'reviews',
+    'visits',
+    'chatbot_events',
+    'chatbot_leads',
+    'resume_downloads',
+    'seo_settings',
+    'uploaded_images',
+    'projects',
+    'blogs',
+    'services',
+    'faqs',
+    'service_provided_items',
+    'about_content',
+    'about_experiences',
+    'resume_content',
+    'resume_uploads'
+  ];
+  for (const tableName of idSequenceTables) {
+    await ensureIdSequence(tableName);
   }
 
   // Existing DB compatibility columns
