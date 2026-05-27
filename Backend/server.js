@@ -1182,13 +1182,28 @@ async function ensureSchema() {
   }
 
   // Existing DB compatibility columns
+  await ensureColumn('projects', 'category', "VARCHAR(20) NOT NULL DEFAULT 'web'");
+  await ensureColumn('projects', 'category_label', 'VARCHAR(60)');
+  await ensureColumn('projects', 'title', "VARCHAR(180) NOT NULL DEFAULT ''");
   await ensureColumn('projects', 'image_id', 'BIGINT');
   await ensureColumn('projects', 'slug', 'VARCHAR(220)');
+  await ensureColumn('projects', 'tech', 'VARCHAR(220)');
+  await ensureColumn('projects', 'description', "TEXT NOT NULL DEFAULT ''");
   await ensureColumn('projects', 'linkedin_url', 'VARCHAR(500)');
   await ensureColumn('projects', 'content', 'TEXT');
+  await ensureColumn('projects', 'image_url', 'VARCHAR(500)');
+  await ensureColumn('projects', 'live_demo_url', 'VARCHAR(500)');
+  await ensureColumn('projects', 'github_url', 'VARCHAR(500)');
+  await ensureColumn('projects', 'video_url', 'VARCHAR(500)');
+  await ensureColumn('projects', 'extra_label', 'VARCHAR(80)');
+  await ensureColumn('projects', 'extra_url', 'VARCHAR(500)');
   await ensureColumn('projects', 'tags', 'VARCHAR(500)');
   await ensureColumn('projects', 'is_published', 'SMALLINT NOT NULL DEFAULT 1');
   await ensureColumn('projects', 'is_home_top', 'SMALLINT NOT NULL DEFAULT 0');
+  await ensureColumn('projects', 'is_featured', 'SMALLINT NOT NULL DEFAULT 1');
+  await ensureColumn('projects', 'display_order', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn('projects', 'created_at', 'TIMESTAMPTZ DEFAULT now()');
+  await ensureColumn('projects', 'updated_at', 'TIMESTAMPTZ DEFAULT now()');
   await ensureColumn('contacts', 'status', "VARCHAR(20) NOT NULL DEFAULT 'new'");
   await ensureColumn('blogs', 'image_id', 'BIGINT');
   await ensureColumn('blogs', 'slug', 'VARCHAR(240)');
