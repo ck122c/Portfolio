@@ -1204,7 +1204,17 @@ async function ensureSchema() {
   await ensureColumn('projects', 'display_order', 'INTEGER NOT NULL DEFAULT 0');
   await ensureColumn('projects', 'created_at', 'TIMESTAMPTZ DEFAULT now()');
   await ensureColumn('projects', 'updated_at', 'TIMESTAMPTZ DEFAULT now()');
+  await ensureColumn('contacts', 'name', "VARCHAR(120) NOT NULL DEFAULT ''");
+  await ensureColumn('contacts', 'email', "VARCHAR(160) NOT NULL DEFAULT ''");
+  await ensureColumn('contacts', 'message', "TEXT NOT NULL DEFAULT ''");
   await ensureColumn('contacts', 'status', "VARCHAR(20) NOT NULL DEFAULT 'new'");
+  await ensureColumn('contacts', 'created_at', 'TIMESTAMPTZ DEFAULT now()');
+  await ensureColumn('reviews', 'name', "VARCHAR(120) NOT NULL DEFAULT ''");
+  await ensureColumn('reviews', 'role', 'VARCHAR(160)');
+  await ensureColumn('reviews', 'rating', 'SMALLINT NOT NULL DEFAULT 5');
+  await ensureColumn('reviews', 'text', "TEXT NOT NULL DEFAULT ''");
+  await ensureColumn('reviews', 'image_url', 'TEXT');
+  await ensureColumn('reviews', 'created_at', 'TIMESTAMPTZ DEFAULT now()');
   await ensureColumn('blogs', 'title', "VARCHAR(200) NOT NULL DEFAULT ''");
   await ensureColumn('blogs', 'summary', "TEXT NOT NULL DEFAULT ''");
   await ensureColumn('blogs', 'content', 'TEXT');
