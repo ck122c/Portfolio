@@ -1,0 +1,74 @@
+{
+  "profile": {
+    "name": "Chandan Kumar",
+    "brand": "GT24 TECH",
+    "summary": "Chandan builds dashboards, AI tools, portfolio websites, admin panels, and data-driven products."
+  },
+  "services": [
+    {
+      "title": "Portfolio Website Build",
+      "category": "Web Development",
+      "description": "Modern responsive portfolio with admin-managed projects, blogs, reviews, contact forms, analytics, and SEO support.",
+      "keywords": ["portfolio", "website", "web", "admin", "seo", "contact"]
+    },
+    {
+      "title": "Data Dashboard Service",
+      "category": "Data Analytics",
+      "description": "Power BI, Excel, SQL, and Python dashboards for sales, operations, business KPIs, and reporting.",
+      "keywords": ["dashboard", "power bi", "excel", "sql", "python", "analytics", "data"]
+    },
+    {
+      "title": "AI Utility Prototype",
+      "category": "AI Automation",
+      "description": "AI chatbots, small AI tools, workflow prototypes, and automation ideas for practical business use cases.",
+      "keywords": ["ai", "chatbot", "automation", "prototype", "python"]
+    },
+    {
+      "title": "Resume and ATS Support",
+      "category": "Career Tools",
+      "description": "Resume improvement, ATS-friendly formatting, score guidance, and portfolio alignment for job applications.",
+      "keywords": ["resume", "cv", "ats", "career"]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Portfolio Website",
+      "category": "Web Development",
+      "tech": "HTML, CSS, JavaScript, Node.js, MySQL",
+      "description": "SQL-backed portfolio website with admin-managed projects, blogs, reviews, images, analytics, and SEO settings.",
+      "keywords": ["portfolio", "admin", "mysql", "node", "website"]
+    },
+    {
+      "title": "Uber Data Analytics",
+      "category": "Data Analytics",
+      "tech": "SQL, Power BI, Excel, DAX",
+      "description": "End-to-end Uber ride analytics dashboard with SQL, Excel, DAX, and Power BI visuals.",
+      "keywords": ["uber", "power bi", "sql", "excel", "dax", "dashboard"]
+    },
+    {
+      "title": "AI Chatbot",
+      "category": "AI",
+      "tech": "Python, NLP",
+      "description": "Reusable chatbot service trained on services and projects, designed to connect with portfolio websites.",
+      "keywords": ["ai", "chatbot", "python", "nlp"]
+    }
+  ],
+  "faq": [
+    {
+      "question": "How does pricing work?",
+      "answer": "Pricing depends on project scope, pages, integrations, dashboard complexity, and delivery timeline. A fixed quote is shared after requirements are clear."
+    },
+    {
+      "question": "What is the usual timeline?",
+      "answer": "Small portfolio or landing pages usually take 3-7 days. Dashboards, AI tools, and admin-driven websites can take 1-3 weeks."
+    },
+    {
+      "question": "Is support included?",
+      "answer": "Yes. Post-delivery support is available for fixes, deployment checks, and basic guidance."
+    },
+    {
+      "question": "What is the revision policy?",
+      "answer": "Reasonable revisions are included within the agreed scope. Major new features are handled as add-ons."
+    }
+  ]
+}

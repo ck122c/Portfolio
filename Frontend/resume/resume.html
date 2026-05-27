@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume | AI CV Analysis</title>
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="resume.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="logo circular">
+      <a href="../index.html#home"><img src="../image/gt24 tech.png" alt="GT24 TECH Logo" class="logo-img" /></a>
+    </div>
+    <button id="hamburger" class="hamburger" type="button" aria-label="Open navigation" aria-expanded="false">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+    <nav class="nav-links" id="navLinks">
+      <ul>
+        <li><a href="../index.html#home">Home</a></li>
+        <li><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../index.html#projects">Projects</a></li>
+        <li><a href="../services.html">Services</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <header class="resume-toolbar">
+    <a href="../index.html#about" class="ghost-btn" id="resumeBackBtn">Back</a>
+    <a href="#" class="download-btn" id="downloadUploadedBtn">Download CV</a>
+  </header>
+
+  <main class="resume-shell">
+    <section class="resume-hero">
+      <div class="resume-hero-copy">
+        <p class="resume-kicker">AI Resume Intelligence</p>
+        <h1>Resume analysis for the <span>AI-first future</span></h1>
+        <p>Preview your uploaded CV with ATS scoring, keyword signals, structure checks, and practical AI-guided improvements in one clean command center.</p>
+        <div class="resume-hero-actions">
+          <a href="#resumePage" class="resume-action primary">Scan Resume</a>
+          <a href="../index.html#contact" class="resume-action">Improve My CV</a>
+        </div>
+        <div class="resume-ai-stats" aria-label="Resume analysis highlights">
+          <span><strong>ATS</strong> parser ready</span>
+          <span><strong>AI</strong> keyword map</span>
+          <span><strong>CV</strong> live preview</span>
+        </div>
+      </div>
+      <div class="resume-ai-visual" aria-hidden="true">
+        <div class="ai-console">
+          <div class="ai-console-top">
+            <span>Neural CV Engine</span>
+            <span>Online</span>
+          </div>
+          <div class="ai-chip-grid">
+            <span>Role Keywords <b>Scanning</b></span>
+            <span>Impact Bullets <b>Ranking</b></span>
+            <span>ATS Structure <b>Verified</b></span>
+            <span>Readability <b>Optimized</b></span>
+          </div>
+          <div class="ai-console-footer">
+            <span>Match</span>
+            <span>Signal</span>
+            <span>Growth</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ai-builder-section" id="aiCvBuilder">
+      <div class="ai-builder-head">
+        <p class="resume-kicker">Build Your ATS CV</p>
+        <h2>Create an ATS-friendly resume with AI guidance</h2>
+        <p>Fill your details, target role, skills, experience, and job description. The builder creates a clean resume draft with ATS keywords, clear sections, and an estimated score.</p>
+      </div>
+
+      <div class="ai-builder-grid">
+        <form class="ai-builder-form" id="aiResumeForm">
+          <label>
+            Full Name
+            <input type="text" name="fullName" placeholder="Your full name" required />
+          </label>
+          <label>
+            Target Role
+            <input type="text" name="targetRole" placeholder="Data Analyst, Web Developer, AI Engineer..." required />
+          </label>
+          <label>
+            Email
+            <input type="email" name="email" placeholder="you@example.com" />
+          </label>
+          <label>
+            Phone
+            <input type="text" name="phone" placeholder="+91..." />
+          </label>
+          <label>
+            Location
+            <input type="text" name="location" placeholder="City, Country" />
+          </label>
+          <label>
+            LinkedIn / Portfolio
+            <input type="url" name="portfolio" placeholder="https://..." />
+          </label>
+          <label class="wide-field">
+            Skills
+            <textarea name="skills" rows="3" placeholder="Python, SQL, Power BI, Excel, JavaScript..." required></textarea>
+          </label>
+          <label class="wide-field">
+            Experience
+            <textarea name="experience" rows="4" placeholder="Role | Company | Dates&#10;- Built dashboards...&#10;- Automated reports..."></textarea>
+          </label>
+          <label class="wide-field">
+            Projects
+            <textarea name="projects" rows="3" placeholder="Project name&#10;- What you built, tools used, and measurable result"></textarea>
+          </label>
+          <label class="wide-field">
+            Education
+            <textarea name="education" rows="2" placeholder="Degree, institute, year, relevant coursework"></textarea>
+          </label>
+          <label class="wide-field">
+            Achievements with Numbers
+            <textarea name="achievements" rows="3" placeholder="Improved report speed by 40%, created 5 dashboards, saved 10 hours/week..."></textarea>
+          </label>
+          <label class="wide-field">
+            Target Job Description
+            <textarea name="jobDescription" rows="4" placeholder="Paste the job description here for better keyword matching"></textarea>
+          </label>
+          <button type="submit" class="resume-action primary wide-field">Generate ATS CV Draft</button>
+          <p class="ai-builder-note wide-field">Future-ready: this endpoint can be connected with OpenAI or Gemini API on the backend without exposing API keys in the browser.</p>
+        </form>
+
+        <aside class="ai-builder-output" id="aiBuilderOutput">
+          <div class="builder-empty-state">
+            <span>AI CV Builder</span>
+            <h3>Your ATS-ready draft will appear here</h3>
+            <p>For best results, add role keywords, project impact, and measurable achievements.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="resume-dashboard" id="resumePage">
+      <div class="resume-loading">Loading uploaded resume...</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="../index.html#home">Home</a>
+        <a href="../index.html#projects">Projects</a>
+        <a href="../services.html">Services</a>
+        <a href="../index.html#contact">Contact</a>
+      </div>
+      <p class="footer-text">© 2026 Chandan Kumar. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="../page-shell.js"></script>
+  <script src="resume.js"></script>
+</body>
+</html>

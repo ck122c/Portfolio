@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog Studio | Chandan Kumar Portfolio</title>
+  <meta name="description" content="Read all published blogs by Chandan Kumar on AI, data analytics, and technology." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="more-blog.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+</head>
+<body class="blog-page">
+  <div id="particles-js" class="particles"></div>
+
+  <header class="navbar">
+    <div class="logo circular">
+      <a href="../index.html#home"><img src="../image/gt24 tech.png" alt="GT24 TECH Logo" class="logo-img" /></a>
+    </div>
+    <button id="hamburger" class="hamburger" type="button" aria-label="Open navigation" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="nav-links" id="navLinks">
+      <ul>
+        <li><a href="../index.html#home">Home</a></li>
+        <li><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../moreproject/more-projects.html">Projects</a></li>
+        <li><a href="../services.html">Services</a></li>
+        <li><a href="more-blog.html" class="active">Blog</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="blogs-main">
+    <section class="blog-studio-panel">
+      <aside class="blog-side-card blog-side-left">
+        <i class="fas fa-pen-nib"></i>
+        <strong>Fresh Notes</strong>
+        <span>Ideas, build notes, data stories, and technical learnings.</span>
+      </aside>
+
+      <header class="blogs-header">
+        <p class="blogs-kicker">Knowledge Workroom</p>
+        <h1>Blog <span>Studio</span></h1>
+        <p>Explore practical writing across AI, dashboards, web systems, admin tools, and real digital product work.</p>
+      </header>
+
+      <div class="search-wrap">
+        <input type="search" id="allBlogsSearch" class="search-input" placeholder="Search all blogs..." />
+      </div>
+      <p class="blogs-meta" id="blogsMeta">0 blogs</p>
+
+      <aside class="blog-side-card blog-side-right">
+        <i class="fas fa-lightbulb"></i>
+        <strong>Useful Reads</strong>
+        <span>Each blog is written to explain the thinking behind practical work.</span>
+      </aside>
+    </section>
+
+    <section class="blogs-grid" id="allBlogsGrid"></section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="../index.html#home">Home</a>
+        <a href="../moreproject/more-projects.html">Projects</a>
+        <a href="../services.html">Services</a>
+        <a href="more-blog.html">My Blog</a>
+        <a href="../index.html#contact">Contact</a>
+      </div>
+      <p class="footer-text">© 2026 Chandan Kumar. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    window.__API_BASE__ = /^https?:\/\//i.test(window.location.origin || "") ? window.location.origin : "http://localhost:5001";
+  </script>
+  <script src="blog-data.js"></script>
+  <script src="more-blog.js?v=security-image-fix-20260514e"></script>
+  <script src="../page-shell.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+  <script>
+    if (window.particlesJS) {
+      particlesJS('particles-js', {
+        particles: {
+          number: { value: 60, density: { enable: true, value_area: 800 } },
+          color: { value: '#00d9ff' },
+          shape: { type: 'circle' },
+          opacity: { value: 0.5, random: true },
+          size: { value: 3, random: true },
+          line_linked: { enable: true, distance: 150, color: '#00d9ff', opacity: 0.35, width: 1 },
+          move: { enable: true, speed: 2 }
+        },
+        interactivity: {
+          detect_on: 'canvas',
+          events: { onhover: { enable: true, mode: 'repulse' }, onclick: { enable: true, mode: 'push' } },
+          modes: { repulse: { distance: 100 }, push: { particles_nb: 4 } }
+        },
+        retina_detect: true
+      });
+    }
+  </script>
+</body>
+</html>
