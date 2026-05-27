@@ -2530,24 +2530,10 @@ section {
   transform: scale(1.3);
 }
 
-.testimonial-art.is-empty .verified-reviewers,
-.testimonial-art.is-empty .review-metric,
-.testimonial-art.is-empty .testimonial-nav {
-  display: none;
-}
-
-.testimonial-art.is-empty .testimonial-dots {
-  opacity: 0.22;
-}
-
-.testimonial-card.testimonial-empty {
-  display: block;
-  left: 50%;
-  top: 120px;
-  width: min(100%, 430px);
-  min-height: 300px;
-  transform: translateX(-50%);
+.testimonial-empty {
+  text-align: center;
   color: #afbfca;
+  padding: 18px;
 }
 
 .review-form {
