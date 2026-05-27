@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Studio | Chandan Kumar Portfolio</title>
+  <meta name="description" content="Browse all projects by Chandan Kumar including AI, web development, and data analytics work." />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="more-projects.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+</head>
+<body>
+  <div id="particles-js" class="particles"></div>
+
+  <header class="navbar">
+    <div class="logo circular">
+      <a href="../index.html#home"><img src="../image/gt24 tech.png" alt="GT24 TECH Logo" class="logo-img" /></a>
+    </div>
+    <button id="hamburger" class="hamburger" type="button" aria-label="Open navigation" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="nav-links" id="navLinks">
+      <ul>
+        <li><a href="../index.html#home">Home</a></li>
+        <li><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="more-projects.html" class="active">Projects</a></li>
+        <li><a href="../services.html">Services</a></li>
+        <li><a href="../morebloge/more-blog.html">Blog</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="projects-main">
+    <section class="project-studio-panel">
+      <aside class="studio-side-card studio-side-left">
+        <i class="fas fa-layer-group"></i>
+        <strong>Real Builds</strong>
+        <span>Admin systems, dashboards, AI tools, and websites.</span>
+      </aside>
+
+      <!-- ================= PROJECT STUDIO PAGE HEADER ================= -->
+      <header class="projects-header">
+        <p class="projects-kicker">Portfolio Workroom</p>
+        <h1>Project <span>Studio</span></h1>
+        <p>Explore selected work across AI, web development, admin systems, dashboards, and practical digital products.</p>
+      </header>
+
+      <!-- ================= MORE PROJECTS FILTER TABS ================= -->
+      <div class="filter-tabs" id="allProjectsFilterTabs">
+        <button class="filter-btn active" data-filter="all">All Work</button>
+        <button class="filter-btn" data-filter="ai">AI</button>
+        <button class="filter-btn" data-filter="web">Web Development</button>
+        <button class="filter-btn" data-filter="viz">Data Analyst</button>
+      </div>
+      <div class="search-wrap">
+        <input type="search" id="allProjectsSearch" class="search-input" placeholder="Search all projects..." />
+      </div>
+
+      <!-- ================= MORE PROJECTS META ================= -->
+      <p class="projects-meta" id="projectsMeta">0 projects</p>
+
+      <aside class="studio-side-card studio-side-right">
+        <i class="fas fa-code-branch"></i>
+        <strong>Clean Delivery</strong>
+        <span>Each project is built for clarity, usability, and future updates.</span>
+      </aside>
+    </section>
+
+    <!-- ================= MORE PROJECTS GRID ================= -->
+    <section class="projects-grid" id="allProjectsGrid"></section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="../index.html#home">Home</a>
+        <a href="more-projects.html">Projects</a>
+        <a href="../services.html">Services</a>
+        <a href="../morebloge/more-blog.html">My Blog</a>
+        <a href="../index.html#contact">Contact</a>
+      </div>
+      <p class="footer-text">© 2026 Chandan Kumar. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- ================= SHARED PROJECT DATA ================= -->
+  <script src="projects-data.js"></script>
+
+  <!-- ================= PAGE LOGIC (ONLY ALL PROJECTS PAGE) ================= -->
+  <script>
+    window.__API_BASE__ = /^https?:\/\//i.test(window.location.origin || "") ? window.location.origin : "http://localhost:5001";
+  </script>
+  <script src="more-projects.js?v=security-image-fix-20260514e"></script>
+  <script src="../page-shell.js"></script>
+  <!-- Particles.js (homepage background) -->
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+  <script>
+    if (window.particlesJS) {
+      particlesJS('particles-js', {
+        particles: {
+          number: { value: 60, density: { enable: true, value_area: 800 } },
+          color: { value: '#00d9ff' },
+          shape: { type: 'circle' },
+          opacity: { value: 0.5, random: true },
+          size: { value: 3, random: true },
+          line_linked: { enable: true, distance: 150, color: '#00d9ff', opacity: 0.35, width: 1 },
+          move: { enable: true, speed: 2 }
+        },
+        interactivity: {
+          detect_on: 'canvas',
+          events: { onhover: { enable: true, mode: 'repulse' }, onclick: { enable: true, mode: 'push' } },
+          modes: { repulse: { distance: 100 }, push: { particles_nb: 4 } }
+        },
+        retina_detect: true
+      });
+    }
+  </script>
+</body>
+</html>

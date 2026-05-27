@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Detail | Chandan Kumar Portfolio</title>
+  <meta name="description" content="Project details, tech stack, and links for Chandan Kumar portfolio projects." />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="project-detail.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="logo circular">
+      <a href="../index.html#home"><img src="../image/gt24 tech.png" alt="GT24 TECH Logo" class="logo-img" /></a>
+    </div>
+    <button id="hamburger" class="hamburger" type="button" aria-label="Open navigation" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="nav-links" id="navLinks">
+      <ul>
+        <li><a href="../index.html#home">Home</a></li>
+        <li><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="more-projects.html" class="active">Projects</a></li>
+        <li><a href="../services.html">Services</a></li>
+        <li><a href="../morebloge/more-blog.html">Blog</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ================= PROJECT DETAIL HEADER SECTION ================= -->
+  <header class="project-detail-header">
+    <a href="more-projects.html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to Projects</a>
+    <h1>Project <span>Details</span></h1>
+  </header>
+
+  <!-- ================= PROJECT DETAIL CONTENT SECTION ================= -->
+  <main class="project-detail-main">
+    <article class="project-detail-card">
+      <img id="projectHeroImage" class="project-hero-image" src="../image/Portfolio UI.png" alt="Project" loading="lazy" />
+
+      <div class="project-detail-body">
+        <h2 id="projectTitle">Loading project...</h2>
+        <p id="projectTech" class="project-tech"></p>
+        <p id="projectDescription" class="project-description"></p>
+        <div id="projectContent" class="project-full-content"></div>
+
+        <div id="projectActions" class="project-actions"></div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-links">
+        <a href="../index.html#home">Home</a>
+        <a href="more-projects.html">Projects</a>
+        <a href="../services.html">Services</a>
+        <a href="../morebloge/more-blog.html">My Blog</a>
+        <a href="../index.html#contact">Contact</a>
+      </div>
+      <p class="footer-text">© 2026 Chandan Kumar. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- ================= PROJECT DETAIL SCRIPT SECTION ================= -->
+  <script>
+    window.__API_BASE__ = /^https?:\/\//i.test(window.location.origin || "") ? window.location.origin : "http://localhost:5001";
+  </script>
+  <script src="project-detail.js?v=security-image-fix-20260514e"></script>
+  <script src="../page-shell.js"></script>
+</body>
+</html>

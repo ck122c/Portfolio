@@ -1,0 +1,9 @@
+{
+  "name": "portfolio-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix Backend start",
+    "backend": "npm --prefix Backend start"
+  }
+}
