@@ -856,7 +856,7 @@ function initTestimonials() {
 
     function setReviewShowcaseVisible(isVisible) {
         const showcase = slider?.closest(".testimonial-art");
-        if (showcase) showcase.style.display = isVisible ? "" : "none";
+        if (showcase) showcase.classList.toggle("is-empty", !isVisible);
         if (reviewMetricMobile) reviewMetricMobile.style.display = isVisible ? "" : "none";
     }
 
@@ -953,7 +953,16 @@ function initTestimonials() {
         if (!isReviewListEnabled) return;
         if (!reviews.length) {
             setReviewShowcaseVisible(false);
-            slider.innerHTML = "";
+            slider.innerHTML = `
+                <div class="testimonial-card testimonial-empty active">
+                    <div class="testimonial-avatar">CK</div>
+                    <p>"Client feedback will appear here as new reviews are submitted."</p>
+                    <div class="testimonial-author">
+                        <div class="stars">★★★★★</div>
+                        <h4>Portfolio Reviews<span class="testimonial-role">Ready for first review</span></h4>
+                    </div>
+                </div>
+            `;
             nav.innerHTML = "";
             if (verifiedReviewers) verifiedReviewers.innerHTML = "";
             return;
