@@ -1,4 +1,4 @@
-# Portfolio Backend Deployment
+# Portfolio Render + Supabase Deployment
 
 ## Start Server
 
@@ -24,17 +24,15 @@ http://localhost:5001/admin/login.html
 
 Copy `Backend/.env.example` to `Backend/.env` locally. Never commit real secrets.
 
-Production must set:
+Production on Render must set:
 
 ```text
 NODE_ENV=production
 PORT=5001
-DB_HOST=your-db-host
-DB_PORT=3306
-DB_USER=portfolio_app_user
-DB_PASS=strong-db-password
-DB_NAME=portfolio
-FRONTEND_URL=https://yourdomain.com
+DATABASE_URL=postgres://postgres.your-project-ref:your-db-password@aws-0-your-region.pooler.supabase.com:5432/postgres
+DB_SSL=true
+DB_SSL_REJECT_UNAUTHORIZED=false
+FRONTEND_URL=https://your-render-service.onrender.com
 LOCAL_FRONTEND_URL=http://localhost:5001
 ADMIN_PASS=strong-private-admin-password
 ADMIN_TOKEN_SECRET=long-random-secret
@@ -46,6 +44,9 @@ MAIL_USER=your-alert-sender@gmail.com
 MAIL_PASS=your-gmail-app-password
 ALERT_EMAIL_TO=your-alert-inbox@example.com
 ```
+
+Use Supabase Dashboard > Connect > Session pooler connection string for `DATABASE_URL`.
+Render's free web service network is IPv4-friendly with the Supabase pooler; Supabase's direct DB host can be IPv6-only.
 
 ## Generate `ADMIN_TOKEN_SECRET`
 
@@ -65,18 +66,15 @@ Paste the output into `ADMIN_TOKEN_SECRET`. Do not reuse your admin password.
 4. Put the generated 16-character password in `MAIL_PASS`.
 5. Set `MAIL_USER` to the Gmail sender and `ALERT_EMAIL_TO` to your receiving address.
 
-## MySQL User Recommendation
+## Supabase Schema
 
-Create a limited-permission user for this app instead of using `root`.
+The backend auto-creates tables on startup. You can also run the PostgreSQL schema manually in Supabase:
 
-```sql
-CREATE USER 'portfolio_app'@'%' IDENTIFIED BY 'use-a-strong-password';
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX
-ON portfolio.* TO 'portfolio_app'@'%';
-FLUSH PRIVILEGES;
+```bash
+Backend/sql/schema.sql
 ```
 
-Use that user in `DB_USER` and `DB_PASS`.
+Open Supabase > SQL Editor > paste the schema > Run.
 
 ## HTTPS Recommendation
 

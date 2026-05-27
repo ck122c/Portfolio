@@ -3,7 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const cookieParser = require('cookie-parser');
-const mysql = require('mysql2/promise');
+const { Pool } = require('pg');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -52,11 +52,14 @@ const app = express();
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const IS_PRODUCTION = NODE_ENV === 'production';
 const PORT = Number(process.env.PORT) || 5001;
-const DB_HOST = process.env.DB_HOST || 'localhost';
-const DB_PORT = Number(process.env.DB_PORT) || 3306;
-const DB_USER = process.env.DB_USER || 'root';
+const DATABASE_URL = process.env.DATABASE_URL || '';
+const DB_HOST = process.env.DB_HOST || '';
+const DB_PORT = Number(process.env.DB_PORT) || 5432;
+const DB_USER = process.env.DB_USER || '';
 const DB_PASS = process.env.DB_PASS || '';
-const DB_NAME = process.env.DB_NAME || 'portfolio';
+const DB_NAME = process.env.DB_NAME || 'postgres';
+const DB_SSL = String(process.env.DB_SSL || (IS_PRODUCTION ? 'true' : 'false')).toLowerCase() !== 'false';
+const DB_SSL_REJECT_UNAUTHORIZED = String(process.env.DB_SSL_REJECT_UNAUTHORIZED || 'false').toLowerCase() === 'true';
 const ADMIN_PASS = process.env.ADMIN_PASS || '';
 const ADMIN_TOKEN_SECRET = process.env.ADMIN_TOKEN_SECRET || '';
 const ADMIN_TOKEN_TTL_MS = Number(process.env.ADMIN_TOKEN_TTL_MS) || 3600000;
@@ -103,6 +106,9 @@ try {
   requireEnvSecret('ADMIN_TOKEN_SECRET', IS_PRODUCTION ? 32 : 16);
   if (IS_PRODUCTION && !FRONTEND_URL) {
     throw new Error('FRONTEND_URL is required in production');
+  }
+  if (IS_PRODUCTION && !DATABASE_URL && !DB_HOST) {
+    throw new Error('DATABASE_URL or DB_HOST is required in production');
   }
 } catch (error) {
   console.error('❌ Security configuration error:', error.message);
@@ -191,15 +197,15 @@ app.use(express.static(FRONTEND_DIR, {
   }
 }));
 
-const db = mysql.createPool({
-  host: DB_HOST,
-  port: DB_PORT,
-  user: DB_USER,
-  password: DB_PASS,
-  database: DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
+const db = new Pool({
+  connectionString: DATABASE_URL || undefined,
+  host: DATABASE_URL ? undefined : DB_HOST,
+  port: DATABASE_URL ? undefined : DB_PORT,
+  user: DATABASE_URL ? undefined : DB_USER,
+  password: DATABASE_URL ? undefined : DB_PASS,
+  database: DATABASE_URL ? undefined : DB_NAME,
+  max: Number(process.env.DB_POOL_MAX) || 10,
+  ssl: DB_SSL ? { rejectUnauthorized: DB_SSL_REJECT_UNAUTHORIZED } : false
 });
 
 /* ============================================================
@@ -968,9 +974,46 @@ function withResolvedImageUrl(row = {}) {
   return imageUrl && imageUrl !== row.image_url ? { ...row, image_url: imageUrl } : row;
 }
 
+function toPostgresSql(sql = '') {
+  let normalizedSql = String(sql || '')
+    .replace(/\bINT\s+AUTO_INCREMENT\s+PRIMARY\s+KEY\b/gi, 'BIGSERIAL PRIMARY KEY')
+    .replace(/\bTINYINT\b/gi, 'SMALLINT')
+    .replace(/\bLONGTEXT\b/gi, 'TEXT')
+    .replace(/\bLONGBLOB\b/gi, 'BYTEA')
+    .replace(/\bJSON\b/gi, 'JSONB')
+    .replace(/\bTIMESTAMP\s+DEFAULT\s+CURRENT_TIMESTAMP\s+ON\s+UPDATE\s+CURRENT_TIMESTAMP\b/gi, 'TIMESTAMPTZ DEFAULT now()')
+    .replace(/\bTIMESTAMP\s+DEFAULT\s+CURRENT_TIMESTAMP\b/gi, 'TIMESTAMPTZ DEFAULT now()')
+    .replace(/\s+ENGINE=InnoDB\s+DEFAULT\s+CHARSET=utf8mb4\s*;?/gi, '')
+    .replace(/\s+AFTER\s+[a-z_][a-z0-9_]*/gi, '')
+    .replace(/DEFAULT\s+"([^"]*)"/gi, "DEFAULT '$1'");
+
+  let index = 0;
+  let inSingleQuote = false;
+  let output = '';
+
+  for (let i = 0; i < normalizedSql.length; i += 1) {
+    const char = normalizedSql[i];
+    const next = normalizedSql[i + 1];
+    if (char === "'" && inSingleQuote && next === "'") {
+      output += "''";
+      i += 1;
+      continue;
+    }
+    if (char === "'") inSingleQuote = !inSingleQuote;
+    if (char === '?' && !inSingleQuote) {
+      index += 1;
+      output += `$${index}`;
+    } else {
+      output += char;
+    }
+  }
+
+  return output;
+}
+
 async function q(sql, params = []) {
-  const [rows] = await db.execute(sql, params);
-  return rows;
+  const result = await db.query(toPostgresSql(sql), params);
+  return result.rows;
 }
 
 async function tableHasRows(tableName) {
@@ -982,8 +1025,8 @@ async function ensureColumn(tableName, columnName, definitionSql) {
   const rows = await q(
     `SELECT COUNT(*) AS total
      FROM INFORMATION_SCHEMA.COLUMNS
-     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
-    [DB_NAME, tableName, columnName]
+     WHERE TABLE_SCHEMA = current_schema() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+    [tableName, columnName]
   );
 
   const exists = Number(rows[0]?.total || 0) > 0;
@@ -1032,7 +1075,7 @@ async function backfillUploadedImageUrls(tableName) {
 
   await q(
     `UPDATE ${safeTable}
-     SET image_url = CONCAT('/api/uploads/image/', image_id)
+     SET image_url = '/api/uploads/image/' || image_id
      WHERE image_id IS NOT NULL
        AND image_id > 0
        AND (image_url IS NULL OR image_url = '')`
@@ -1128,328 +1171,81 @@ const adminApiRateLimiter = rateLimit({
    DB SCHEMA SECTION (AUTO CREATE TABLES + DEFAULT SEED)
    ============================================================ */
 async function ensureSchema() {
-  await q(`
-    CREATE TABLE IF NOT EXISTS contacts (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      name VARCHAR(120) NOT NULL,
-      email VARCHAR(160) NOT NULL,
-      message TEXT NOT NULL,
-      status VARCHAR(20) NOT NULL DEFAULT 'new',
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
+  const schemaPath = path.resolve(__dirname, "sql", "schema.sql");
+  const schemaStatements = fs.readFileSync(schemaPath, "utf8")
+    .split(";")
+    .map((statement) => statement.trim())
+    .filter(Boolean);
 
-  await q(`
-    CREATE TABLE IF NOT EXISTS contact_settings (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      location_text VARCHAR(160) NOT NULL,
-      map_embed_url VARCHAR(1200) NOT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS reviews (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      name VARCHAR(120) NOT NULL,
-      role VARCHAR(160) NULL,
-      rating TINYINT NOT NULL,
-      text TEXT NOT NULL,
-      image_url LONGTEXT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS visits (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      ip VARCHAR(120) NULL,
-      page VARCHAR(255) NULL,
-      time_spent BIGINT DEFAULT 0,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS chatbot_events (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      event_type VARCHAR(60) NOT NULL,
-      question VARCHAR(500) NULL,
-      service_interest VARCHAR(120) NULL,
-      page VARCHAR(255) NULL,
-      ip VARCHAR(120) NULL,
-      user_agent VARCHAR(500) NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS chatbot_leads (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      name VARCHAR(120) NOT NULL,
-      email VARCHAR(160) NOT NULL,
-      requirement TEXT NOT NULL,
-      interested_service VARCHAR(120) NULL,
-      status VARCHAR(20) NOT NULL DEFAULT 'new',
-      ip VARCHAR(120) NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS resume_downloads (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      ip VARCHAR(120) NULL,
-      action_type VARCHAR(30) NOT NULL DEFAULT 'download',
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS seo_settings (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      page_key VARCHAR(60) NOT NULL UNIQUE,
-      title VARCHAR(180) NOT NULL DEFAULT '',
-      description VARCHAR(500) NOT NULL DEFAULT '',
-      keywords VARCHAR(500) NULL,
-      og_image VARCHAR(500) NULL,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS uploaded_images (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      owner_type VARCHAR(30) NULL,
-      file_name VARCHAR(255) NULL,
-      mime_type VARCHAR(120) NOT NULL,
-      file_data LONGBLOB NOT NULL,
-      byte_size INT NOT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS projects (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      category VARCHAR(20) NOT NULL DEFAULT 'web',
-      category_label VARCHAR(60) NULL,
-      title VARCHAR(180) NOT NULL,
-      slug VARCHAR(220) NULL,
-      tech VARCHAR(220) NULL,
-      description TEXT NOT NULL,
-      content LONGTEXT NULL,
-      image_url VARCHAR(500) NULL,
-      live_demo_url VARCHAR(500) NULL,
-      github_url VARCHAR(500) NULL,
-      linkedin_url VARCHAR(500) NULL,
-      video_url VARCHAR(500) NULL,
-      extra_label VARCHAR(80) NULL,
-      extra_url VARCHAR(500) NULL,
-      tags VARCHAR(500) NULL,
-      is_published TINYINT NOT NULL DEFAULT 1,
-      is_home_top TINYINT NOT NULL DEFAULT 0,
-      is_featured TINYINT NOT NULL DEFAULT 1,
-      display_order INT NOT NULL DEFAULT 0,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS blogs (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      title VARCHAR(200) NOT NULL,
-      slug VARCHAR(240) NULL,
-      summary TEXT NOT NULL,
-      content LONGTEXT NULL,
-      image_url VARCHAR(500) NULL,
-      read_more_url VARCHAR(500) NULL,
-      github_url VARCHAR(500) NULL,
-      linkedin_url VARCHAR(500) NULL,
-      video_url VARCHAR(500) NULL,
-      extra_label VARCHAR(80) NULL,
-      extra_url VARCHAR(500) NULL,
-      is_published TINYINT NOT NULL DEFAULT 1,
-      display_order INT NOT NULL DEFAULT 0,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS services (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      title VARCHAR(180) NOT NULL,
-      service_type VARCHAR(20) NOT NULL DEFAULT 'new',
-      category VARCHAR(80) NULL,
-      short_description VARCHAR(500) NOT NULL,
-      description LONGTEXT NULL,
-      price_label VARCHAR(80) NULL,
-      demo_url VARCHAR(500) NULL,
-      cta_label VARCHAR(80) NULL,
-      is_active TINYINT NOT NULL DEFAULT 1,
-      display_order INT NOT NULL DEFAULT 0,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS faqs (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      question VARCHAR(220) NOT NULL,
-      answer TEXT NOT NULL,
-      display_order INT NOT NULL DEFAULT 0,
-      is_active TINYINT NOT NULL DEFAULT 1,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS service_provided_items (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      label VARCHAR(120) NOT NULL,
-      display_order INT NOT NULL DEFAULT 0,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS about_content (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      tagline VARCHAR(220) NOT NULL,
-      headline VARCHAR(220) NOT NULL,
-      paragraph_1 TEXT NOT NULL,
-      paragraph_2 TEXT NULL,
-      paragraph_3 TEXT NULL,
-      experience_summary VARCHAR(160) NOT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  await q(`
-    CREATE TABLE IF NOT EXISTS about_experiences (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      year_label VARCHAR(60) NOT NULL,
-      company_name VARCHAR(160) NOT NULL,
-      job_role VARCHAR(160) NOT NULL,
-      position_title VARCHAR(160) NOT NULL,
-      description TEXT NULL,
-      display_order INT NOT NULL DEFAULT 0,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  /* Resume builder data is admin-managed and rendered as a downloadable PDF page. */
-  await q(`
-    CREATE TABLE IF NOT EXISTS resume_content (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      full_name VARCHAR(160) NOT NULL,
-      headline VARCHAR(220) NOT NULL,
-      email VARCHAR(180) NULL,
-      phone VARCHAR(80) NULL,
-      location VARCHAR(160) NULL,
-      website VARCHAR(500) NULL,
-      linkedin_url VARCHAR(500) NULL,
-      github_url VARCHAR(500) NULL,
-      summary TEXT NULL,
-      skills TEXT NULL,
-      experience LONGTEXT NULL,
-      education LONGTEXT NULL,
-      projects LONGTEXT NULL,
-      certifications LONGTEXT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
-
-  /* Uploaded CV file + ATS analysis result for frontend score display. */
-  await q(`
-    CREATE TABLE IF NOT EXISTS resume_uploads (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      file_name VARCHAR(255) NOT NULL,
-      mime_type VARCHAR(140) NOT NULL,
-      file_data LONGBLOB NOT NULL,
-      byte_size INT NOT NULL,
-      ats_text LONGTEXT NULL,
-      ats_score INT NOT NULL DEFAULT 0,
-      ats_feedback JSON NULL,
-      active TINYINT NOT NULL DEFAULT 1,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-  `);
+  for (const statement of schemaStatements) {
+    await q(statement);
+  }
 
   // Existing DB compatibility columns
-  await ensureColumn('projects', 'image_id', 'INT NULL AFTER image_url');
-  await ensureColumn('projects', 'slug', 'VARCHAR(220) NULL AFTER title');
-  await ensureColumn('projects', 'linkedin_url', 'VARCHAR(500) NULL AFTER github_url');
-  await ensureColumn('projects', 'content', 'LONGTEXT NULL AFTER description');
-  await ensureColumn('projects', 'tags', 'VARCHAR(500) NULL AFTER extra_url');
-  await ensureColumn('projects', 'is_published', 'TINYINT NOT NULL DEFAULT 1 AFTER extra_url');
-  await ensureColumn('projects', 'is_home_top', 'TINYINT NOT NULL DEFAULT 0 AFTER is_published');
-  await ensureColumn('contacts', 'status', 'VARCHAR(20) NOT NULL DEFAULT "new" AFTER message');
-  await ensureColumn('blogs', 'image_id', 'INT NULL AFTER image_url');
-  await ensureColumn('blogs', 'slug', 'VARCHAR(240) NULL AFTER title');
-  await ensureColumn('blogs', 'linkedin_url', 'VARCHAR(500) NULL AFTER github_url');
-  await ensureColumn('services', 'service_type', 'VARCHAR(20) NOT NULL DEFAULT "new" AFTER title');
-  await ensureColumn('services', 'category', 'VARCHAR(80) NULL AFTER service_type');
-  await ensureColumn('services', 'description', 'LONGTEXT NULL AFTER short_description');
-  await ensureColumn('services', 'price_label', 'VARCHAR(80) NULL AFTER description');
-  await ensureColumn('services', 'demo_url', 'VARCHAR(500) NULL AFTER price_label');
-  await ensureColumn('services', 'cta_label', 'VARCHAR(80) NULL AFTER demo_url');
-  await ensureColumn('services', 'is_active', 'TINYINT NOT NULL DEFAULT 1 AFTER cta_label');
-  await ensureColumn('services', 'display_order', 'INT NOT NULL DEFAULT 0 AFTER is_active');
-  await ensureColumn('faqs', 'display_order', 'INT NOT NULL DEFAULT 0 AFTER answer');
-  await ensureColumn('faqs', 'is_active', 'TINYINT NOT NULL DEFAULT 1 AFTER display_order');
-  await ensureColumn('about_content', 'tagline', 'VARCHAR(220) NOT NULL DEFAULT "" AFTER id');
-  await ensureColumn('about_content', 'headline', 'VARCHAR(220) NOT NULL DEFAULT "" AFTER tagline');
-  await ensureColumn('about_content', 'paragraph_1', 'TEXT NULL AFTER headline');
-  await ensureColumn('about_content', 'paragraph_2', 'TEXT NULL AFTER paragraph_1');
-  await ensureColumn('about_content', 'paragraph_3', 'TEXT NULL AFTER paragraph_2');
-  await ensureColumn('about_content', 'experience_summary', 'VARCHAR(160) NOT NULL DEFAULT "" AFTER paragraph_3');
-  await ensureColumn('about_experiences', 'year_label', 'VARCHAR(60) NOT NULL DEFAULT "" AFTER id');
-  await ensureColumn('about_experiences', 'company_name', 'VARCHAR(160) NOT NULL DEFAULT "" AFTER year_label');
-  await ensureColumn('about_experiences', 'job_role', 'VARCHAR(160) NOT NULL DEFAULT "" AFTER company_name');
-  await ensureColumn('about_experiences', 'position_title', 'VARCHAR(160) NOT NULL DEFAULT "" AFTER job_role');
-  await ensureColumn('about_experiences', 'description', 'TEXT NULL AFTER position_title');
-  await ensureColumn('about_experiences', 'display_order', 'INT NOT NULL DEFAULT 0 AFTER description');
-  await ensureColumn('contact_settings', 'location_text', 'VARCHAR(160) NOT NULL DEFAULT "Indore, India" AFTER id');
-  await ensureColumn('contact_settings', 'map_embed_url', 'VARCHAR(1200) NOT NULL DEFAULT "" AFTER location_text');
-  await ensureColumn('resume_content', 'full_name', 'VARCHAR(160) NOT NULL DEFAULT "" AFTER id');
-  await ensureColumn('resume_content', 'headline', 'VARCHAR(220) NOT NULL DEFAULT "" AFTER full_name');
-  await ensureColumn('resume_content', 'email', 'VARCHAR(180) NULL AFTER headline');
-  await ensureColumn('resume_content', 'phone', 'VARCHAR(80) NULL AFTER email');
-  await ensureColumn('resume_content', 'location', 'VARCHAR(160) NULL AFTER phone');
-  await ensureColumn('resume_content', 'website', 'VARCHAR(500) NULL AFTER location');
-  await ensureColumn('resume_content', 'linkedin_url', 'VARCHAR(500) NULL AFTER website');
-  await ensureColumn('resume_content', 'github_url', 'VARCHAR(500) NULL AFTER linkedin_url');
-  await ensureColumn('resume_content', 'summary', 'TEXT NULL AFTER github_url');
-  await ensureColumn('resume_content', 'skills', 'TEXT NULL AFTER summary');
-  await ensureColumn('resume_content', 'experience', 'LONGTEXT NULL AFTER skills');
-  await ensureColumn('resume_content', 'education', 'LONGTEXT NULL AFTER experience');
-  await ensureColumn('resume_content', 'projects', 'LONGTEXT NULL AFTER education');
-  await ensureColumn('resume_content', 'certifications', 'LONGTEXT NULL AFTER projects');
-  await ensureColumn('resume_uploads', 'file_name', 'VARCHAR(255) NOT NULL DEFAULT "" AFTER id');
-  await ensureColumn('resume_uploads', 'mime_type', 'VARCHAR(140) NOT NULL DEFAULT "" AFTER file_name');
-  await ensureColumn('resume_uploads', 'file_data', 'LONGBLOB NULL AFTER mime_type');
-  await ensureColumn('resume_uploads', 'byte_size', 'INT NOT NULL DEFAULT 0 AFTER file_data');
-  await ensureColumn('resume_uploads', 'ats_text', 'LONGTEXT NULL AFTER byte_size');
-  await ensureColumn('resume_uploads', 'ats_score', 'INT NOT NULL DEFAULT 0 AFTER ats_text');
-  await ensureColumn('resume_uploads', 'ats_feedback', 'JSON NULL AFTER ats_score');
-  await ensureColumn('resume_uploads', 'active', 'TINYINT NOT NULL DEFAULT 1 AFTER ats_feedback');
-  await ensureColumn('reviews', 'image_url', 'LONGTEXT NULL AFTER text');
-  await ensureColumn('chatbot_events', 'service_interest', 'VARCHAR(120) NULL AFTER question');
-  await ensureColumn('chatbot_events', 'page', 'VARCHAR(255) NULL AFTER service_interest');
-  await ensureColumn('chatbot_leads', 'interested_service', 'VARCHAR(120) NULL AFTER requirement');
-  await ensureColumn('chatbot_leads', 'status', 'VARCHAR(20) NOT NULL DEFAULT "new" AFTER interested_service');
+  await ensureColumn('projects', 'image_id', 'BIGINT');
+  await ensureColumn('projects', 'slug', 'VARCHAR(220)');
+  await ensureColumn('projects', 'linkedin_url', 'VARCHAR(500)');
+  await ensureColumn('projects', 'content', 'TEXT');
+  await ensureColumn('projects', 'tags', 'VARCHAR(500)');
+  await ensureColumn('projects', 'is_published', 'SMALLINT NOT NULL DEFAULT 1');
+  await ensureColumn('projects', 'is_home_top', 'SMALLINT NOT NULL DEFAULT 0');
+  await ensureColumn('contacts', 'status', "VARCHAR(20) NOT NULL DEFAULT 'new'");
+  await ensureColumn('blogs', 'image_id', 'BIGINT');
+  await ensureColumn('blogs', 'slug', 'VARCHAR(240)');
+  await ensureColumn('blogs', 'linkedin_url', 'VARCHAR(500)');
+  await ensureColumn('services', 'service_type', "VARCHAR(20) NOT NULL DEFAULT 'new'");
+  await ensureColumn('services', 'category', 'VARCHAR(80)');
+  await ensureColumn('services', 'description', 'TEXT');
+  await ensureColumn('services', 'price_label', 'VARCHAR(80)');
+  await ensureColumn('services', 'demo_url', 'VARCHAR(500)');
+  await ensureColumn('services', 'cta_label', 'VARCHAR(80)');
+  await ensureColumn('services', 'is_active', 'SMALLINT NOT NULL DEFAULT 1');
+  await ensureColumn('services', 'display_order', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn('faqs', 'display_order', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn('faqs', 'is_active', 'SMALLINT NOT NULL DEFAULT 1');
+  await ensureColumn('about_content', 'tagline', "VARCHAR(220) NOT NULL DEFAULT ''");
+  await ensureColumn('about_content', 'headline', "VARCHAR(220) NOT NULL DEFAULT ''");
+  await ensureColumn('about_content', 'paragraph_1', 'TEXT');
+  await ensureColumn('about_content', 'paragraph_2', 'TEXT');
+  await ensureColumn('about_content', 'paragraph_3', 'TEXT');
+  await ensureColumn('about_content', 'experience_summary', "VARCHAR(160) NOT NULL DEFAULT ''");
+  await ensureColumn('about_experiences', 'year_label', "VARCHAR(60) NOT NULL DEFAULT ''");
+  await ensureColumn('about_experiences', 'company_name', "VARCHAR(160) NOT NULL DEFAULT ''");
+  await ensureColumn('about_experiences', 'job_role', "VARCHAR(160) NOT NULL DEFAULT ''");
+  await ensureColumn('about_experiences', 'position_title', "VARCHAR(160) NOT NULL DEFAULT ''");
+  await ensureColumn('about_experiences', 'description', 'TEXT');
+  await ensureColumn('about_experiences', 'display_order', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn('contact_settings', 'location_text', "VARCHAR(160) NOT NULL DEFAULT 'Indore, India'");
+  await ensureColumn('contact_settings', 'map_embed_url', "VARCHAR(1200) NOT NULL DEFAULT ''");
+  await ensureColumn('resume_content', 'full_name', "VARCHAR(160) NOT NULL DEFAULT ''");
+  await ensureColumn('resume_content', 'headline', "VARCHAR(220) NOT NULL DEFAULT ''");
+  await ensureColumn('resume_content', 'email', 'VARCHAR(180)');
+  await ensureColumn('resume_content', 'phone', 'VARCHAR(80)');
+  await ensureColumn('resume_content', 'location', 'VARCHAR(160)');
+  await ensureColumn('resume_content', 'website', 'VARCHAR(500)');
+  await ensureColumn('resume_content', 'linkedin_url', 'VARCHAR(500)');
+  await ensureColumn('resume_content', 'github_url', 'VARCHAR(500)');
+  await ensureColumn('resume_content', 'summary', 'TEXT');
+  await ensureColumn('resume_content', 'skills', 'TEXT');
+  await ensureColumn('resume_content', 'experience', 'TEXT');
+  await ensureColumn('resume_content', 'education', 'TEXT');
+  await ensureColumn('resume_content', 'projects', 'TEXT');
+  await ensureColumn('resume_content', 'certifications', 'TEXT');
+  await ensureColumn('resume_uploads', 'file_name', "VARCHAR(255) NOT NULL DEFAULT ''");
+  await ensureColumn('resume_uploads', 'mime_type', "VARCHAR(140) NOT NULL DEFAULT ''");
+  await ensureColumn('resume_uploads', 'file_data', 'BYTEA');
+  await ensureColumn('resume_uploads', 'byte_size', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn('resume_uploads', 'ats_text', 'TEXT');
+  await ensureColumn('resume_uploads', 'ats_score', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn('resume_uploads', 'ats_feedback', 'JSONB');
+  await ensureColumn('resume_uploads', 'active', 'SMALLINT NOT NULL DEFAULT 1');
+  await ensureColumn('reviews', 'image_url', 'TEXT');
+  await ensureColumn('chatbot_events', 'service_interest', 'VARCHAR(120)');
+  await ensureColumn('chatbot_events', 'page', 'VARCHAR(255)');
+  await ensureColumn('chatbot_leads', 'interested_service', 'VARCHAR(120)');
+  await ensureColumn('chatbot_leads', 'status', "VARCHAR(20) NOT NULL DEFAULT 'new'");
 
-  await q('UPDATE projects SET tags = tech WHERE (tags IS NULL OR tags = "") AND tech IS NOT NULL AND tech <> ""');
+  await q("UPDATE projects SET tags = tech WHERE (tags IS NULL OR tags = '') AND tech IS NOT NULL AND tech <> ''");
 
   const seoRows = await q('SELECT COUNT(*) AS total FROM seo_settings');
   if (Number(seoRows[0]?.total || 0) === 0) {
@@ -1704,11 +1500,12 @@ app.post('/api/uploads/image', requireAdminAuth, async (req, res) => {
 
     const result = await q(
       `INSERT INTO uploaded_images (owner_type, file_name, mime_type, file_data, byte_size)
-       VALUES (?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?)
+       RETURNING id`,
       [ownerType || null, fileName || null, parsed.mimeType, parsed.bytes, parsed.bytes.length]
     );
 
-    const imageId = Number(result.insertId || 0);
+    const imageId = Number(result[0]?.id || 0);
     const imagePath = buildUploadPath(imageId);
 
     return res.status(201).json({
@@ -1987,7 +1784,8 @@ app.post('/api/resume-upload', requireAdminAuth, async (req, res) => {
     const result = await q(
       `INSERT INTO resume_uploads
        (file_name, mime_type, file_data, byte_size, ats_text, ats_score, ats_feedback, active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+       RETURNING id`,
       [
         fileName,
         parsed.mimeType,
@@ -2003,7 +1801,7 @@ app.post('/api/resume-upload', requireAdminAuth, async (req, res) => {
       success: true,
       message: 'Resume uploaded and ATS score generated',
       upload: normalizeResumeUploadMeta({
-        id: result.insertId,
+        id: result[0]?.id,
         file_name: fileName,
         mime_type: parsed.mimeType,
         byte_size: parsed.bytes.length,
@@ -3211,8 +3009,12 @@ app.put('/api/seo/:pageKey', requireAdminAuth, async (req, res) => {
     await q(
       `INSERT INTO seo_settings (page_key, title, description, keywords, og_image)
        VALUES (?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE title = VALUES(title), description = VALUES(description),
-       keywords = VALUES(keywords), og_image = VALUES(og_image)`,
+       ON CONFLICT (page_key) DO UPDATE SET
+       title = EXCLUDED.title,
+       description = EXCLUDED.description,
+       keywords = EXCLUDED.keywords,
+       og_image = EXCLUDED.og_image,
+       updated_at = now()`,
       [pageKey, payload.title, payload.description, payload.keywords || null, payload.og_image || null]
     );
     return res.json({ success: true, message: 'SEO settings saved' });
@@ -3329,7 +3131,7 @@ app.use((error, req, res, _next) => {
 async function startServer() {
   try {
     await q('SELECT 1');
-    console.log('✅ MySQL Connected');
+    console.log('✅ PostgreSQL Connected');
 
     await ensureSchema();
     console.log('✅ DB schema ready');
