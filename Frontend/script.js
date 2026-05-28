@@ -850,8 +850,7 @@ function initTestimonials() {
         const name = String(review.name || "").trim();
         const text = String(review.text || "").trim();
         const rating = Number(review.rating);
-        const lowQualityText = /^[\\W_]+$/.test(text) || /^[a-z]{1,10}$/i.test(text);
-        return name.length >= 2 && text.length >= 20 && rating >= 1 && rating <= 5 && !lowQualityText;
+        return name.length >= 2 && text.length >= 2 && rating >= 1 && rating <= 5;
     };
 
     function setReviewShowcaseVisible(isVisible) {
