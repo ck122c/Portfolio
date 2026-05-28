@@ -1016,6 +1016,28 @@ async function q(sql, params = []) {
   return result.rows;
 }
 
+async function runQuery(sql, params = []) {
+  return db.query(toPostgresSql(sql), params);
+}
+
+async function deleteRowById(tableName, id) {
+  const safeId = toInt(id, 0);
+  if (!safeId) {
+    const error = new Error('Invalid id');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const result = await runQuery(`DELETE FROM ${tableName} WHERE id = ?`, [safeId]);
+  if (!result.rowCount) {
+    const error = new Error('Record not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return safeId;
+}
+
 async function tableHasRows(tableName) {
   const rows = await q(`SELECT COUNT(*) AS total FROM ${tableName}`);
   return Number(rows[0]?.total || 0) > 0;
@@ -2066,10 +2088,10 @@ app.put('/api/contact/:id/status', requireAdminAuth, async (req, res) => {
 
 app.delete('/api/contact/:id', requireAdminAuth, async (req, res) => {
   try {
-    await q('DELETE FROM contacts WHERE id = ?', [toInt(req.params.id, 0)]);
-    return res.json({ success: true });
-  } catch (_error) {
-    return res.status(500).json({ success: false, error: 'Failed to delete contact' });
+    const id = await deleteRowById('contacts', req.params.id);
+    return res.json({ success: true, id, message: 'Contact deleted' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || 'Failed to delete contact' });
   }
 });
 
@@ -2150,10 +2172,10 @@ app.put('/api/reviews/:id', requireAdminAuth, async (req, res) => {
 
 app.delete('/api/reviews/:id', requireAdminAuth, async (req, res) => {
   try {
-    await q('DELETE FROM reviews WHERE id = ?', [toInt(req.params.id, 0)]);
-    return res.json({ success: true });
-  } catch (_error) {
-    return res.status(500).json({ success: false, error: 'Failed to delete review' });
+    const id = await deleteRowById('reviews', req.params.id);
+    return res.json({ success: true, id, message: 'Review deleted' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || 'Failed to delete review' });
   }
 });
 
@@ -2301,10 +2323,10 @@ app.delete('/api/about/experiences/:id', requireAdminAuth, async (req, res) => {
   try {
     const id = toInt(req.params.id, 0);
     if (!id) return res.status(400).json({ success: false, error: 'Invalid experience id' });
-    await q('DELETE FROM about_experiences WHERE id = ?', [id]);
+    await deleteRowById('about_experiences', id);
     return res.json({ success: true, message: 'Experience deleted' });
-  } catch (_error) {
-    return res.status(500).json({ success: false, error: 'Failed to delete experience' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || 'Failed to delete experience' });
   }
 });
 
@@ -2538,18 +2560,20 @@ app.put('/api/projects/:id', requireAdminAuth, async (req, res) => {
 app.delete('/api/projects/:id', requireAdminAuth, async (req, res) => {
   try {
     const id = toInt(req.params.id, 0);
+    if (!id) return res.status(400).json({ success: false, error: 'Invalid project id' });
     const rows = await q('SELECT image_id, image_url FROM projects WHERE id = ? LIMIT 1', [id]);
+    if (!rows.length) return res.status(404).json({ success: false, error: 'Project not found' });
     const imageId = toInt(rows[0]?.image_id, 0) || extractUploadImageIdFromUrl(rows[0]?.image_url);
 
-    await q('DELETE FROM projects WHERE id = ?', [id]);
+    await deleteRowById('projects', id);
 
     if (imageId) {
       await cleanupImageIfUnused(imageId);
     }
 
     return res.json({ success: true, message: 'Project deleted' });
-  } catch (_error) {
-    return res.status(500).json({ success: false, error: 'Failed to delete project' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || 'Failed to delete project' });
   }
 });
 
@@ -2750,18 +2774,20 @@ app.put('/api/blogs/:id', requireAdminAuth, async (req, res) => {
 app.delete('/api/blogs/:id', requireAdminAuth, async (req, res) => {
   try {
     const id = toInt(req.params.id, 0);
+    if (!id) return res.status(400).json({ success: false, error: 'Invalid blog id' });
     const rows = await q('SELECT image_id, image_url FROM blogs WHERE id = ? LIMIT 1', [id]);
+    if (!rows.length) return res.status(404).json({ success: false, error: 'Blog not found' });
     const imageId = toInt(rows[0]?.image_id, 0) || extractUploadImageIdFromUrl(rows[0]?.image_url);
 
-    await q('DELETE FROM blogs WHERE id = ?', [id]);
+    await deleteRowById('blogs', id);
 
     if (imageId) {
       await cleanupImageIfUnused(imageId);
     }
 
     return res.json({ success: true, message: 'Blog deleted' });
-  } catch (_error) {
-    return res.status(500).json({ success: false, error: 'Failed to delete blog' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || 'Failed to delete blog' });
   }
 });
 
@@ -2881,10 +2907,10 @@ app.put('/api/services/:id', requireAdminAuth, async (req, res) => {
 
 app.delete('/api/services/:id', requireAdminAuth, async (req, res) => {
   try {
-    await q('DELETE FROM services WHERE id = ?', [toInt(req.params.id, 0)]);
-    return res.json({ success: true, message: 'Service deleted' });
-  } catch (_error) {
-    return res.status(500).json({ success: false, error: 'Failed to delete service' });
+    const id = await deleteRowById('services', req.params.id);
+    return res.json({ success: true, id, message: 'Service deleted' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || 'Failed to delete service' });
   }
 });
 
@@ -2911,10 +2937,10 @@ app.post('/api/service-provided', requireAdminAuth, async (req, res) => {
 
 app.delete('/api/service-provided/:id', requireAdminAuth, async (req, res) => {
   try {
-    await q('DELETE FROM service_provided_items WHERE id = ?', [toInt(req.params.id, 0)]);
-    return res.json({ success: true, message: 'Service provided item deleted' });
-  } catch (_error) {
-    return res.status(500).json({ success: false, error: 'Failed to delete services provided item' });
+    const id = await deleteRowById('service_provided_items', req.params.id);
+    return res.json({ success: true, id, message: 'Service provided item deleted' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || 'Failed to delete services provided item' });
   }
 });
 
@@ -2985,10 +3011,10 @@ app.put('/api/faqs/:id', requireAdminAuth, async (req, res) => {
 
 app.delete('/api/faqs/:id', requireAdminAuth, async (req, res) => {
   try {
-    await q('DELETE FROM faqs WHERE id = ?', [toInt(req.params.id, 0)]);
-    return res.json({ success: true, message: 'FAQ deleted' });
-  } catch (_error) {
-    return res.status(500).json({ success: false, error: 'Failed to delete FAQ' });
+    const id = await deleteRowById('faqs', req.params.id);
+    return res.json({ success: true, id, message: 'FAQ deleted' });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || 'Failed to delete FAQ' });
   }
 });
 

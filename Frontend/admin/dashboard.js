@@ -213,6 +213,28 @@ async function adminApiFetch(url, options = {}) {
   return response;
 }
 
+async function deleteAdminResource({ id, endpoint, collectionKey, confirmMessage, afterDelete }) {
+  const safeId = Number(id) || 0;
+  if (!safeId) {
+    alert("❌ Invalid item id.");
+    return;
+  }
+
+  if (!confirm(confirmMessage)) return;
+
+  try {
+    await toJson(await adminApiFetch(endpoint(safeId), { method: "DELETE" }));
+    if (collectionKey && Array.isArray(state[collectionKey])) {
+      state[collectionKey] = state[collectionKey].filter((item) => Number(item.id) !== safeId);
+      renderAllTables();
+    }
+    if (typeof afterDelete === "function") afterDelete(safeId);
+    loadDashboardData();
+  } catch (error) {
+    alert(`❌ ${error.message || "Delete failed"}`);
+  }
+}
+
 function linkCell(item) {
   const links = [];
   if (item.live_demo_url) links.push(`<a href="${escapeHtml(item.live_demo_url)}" target="_blank" rel="noopener">Live</a>`);
@@ -746,9 +768,12 @@ async function loadDashboardData() {
    CONTACT + REVIEW ACTION SECTION
    ============================================================ */
 async function deleteContact(id) {
-  if (!confirm("Delete this message permanently?")) return;
-  await toJson(await adminApiFetch(`${API}/contact/${id}`, { method: "DELETE" }));
-  loadDashboardData();
+  return deleteAdminResource({
+    id,
+    endpoint: (safeId) => `${API}/contact/${safeId}`,
+    collectionKey: "contacts",
+    confirmMessage: "Delete this message permanently?"
+  });
 }
 
 async function updateContactStatus(id, status) {
@@ -762,10 +787,13 @@ async function updateContactStatus(id, status) {
 }
 
 async function deleteReview(id) {
-  if (!confirm("Are you sure you want to delete this review?")) return;
-  await toJson(await adminApiFetch(`${API}/reviews/${id}`, { method: "DELETE" }));
-  resetReviewForm();
-  loadDashboardData();
+  return deleteAdminResource({
+    id,
+    endpoint: (safeId) => `${API}/reviews/${safeId}`,
+    collectionKey: "reviews",
+    confirmMessage: "Are you sure you want to delete this review?",
+    afterDelete: resetReviewForm
+  });
 }
 
 async function editReview(id, nameEncoded, roleEncoded, rating, textEncoded) {
@@ -980,10 +1008,15 @@ async function editProject(id) {
 }
 
 async function deleteProject(id) {
-  if (!confirm("Delete this project?")) return;
-  await toJson(await adminApiFetch(`${API}/projects/${id}`, { method: "DELETE" }));
-  if (editingProjectId === Number(id)) resetProjectForm();
-  loadDashboardData();
+  return deleteAdminResource({
+    id,
+    endpoint: (safeId) => `${API}/projects/${safeId}`,
+    collectionKey: "projects",
+    confirmMessage: "Delete this project?",
+    afterDelete: (safeId) => {
+      if (editingProjectId === safeId) resetProjectForm();
+    }
+  });
 }
 
 document.getElementById("projectForm").addEventListener("submit", async (e) => {
@@ -1121,10 +1154,15 @@ function editService(id) {
 }
 
 async function deleteService(id) {
-  if (!confirm("Delete this service?")) return;
-  await toJson(await adminApiFetch(`${API}/services/${id}`, { method: "DELETE" }));
-  if (editingServiceId === Number(id)) resetServiceForm();
-  loadDashboardData();
+  return deleteAdminResource({
+    id,
+    endpoint: (safeId) => `${API}/services/${safeId}`,
+    collectionKey: "services",
+    confirmMessage: "Delete this service?",
+    afterDelete: (safeId) => {
+      if (editingServiceId === safeId) resetServiceForm();
+    }
+  });
 }
 
 const addServiceCategoryBtn = document.getElementById("addServiceCategoryBtn");
@@ -1206,9 +1244,12 @@ if (serviceProvidedForm) {
 }
 
 async function deleteServiceProvided(id) {
-  if (!confirm("Delete this services provided chip?")) return;
-  await toJson(await adminApiFetch(`${API}/service-provided/${id}`, { method: "DELETE" }));
-  loadDashboardData();
+  return deleteAdminResource({
+    id,
+    endpoint: (safeId) => `${API}/service-provided/${safeId}`,
+    collectionKey: "serviceProvided",
+    confirmMessage: "Delete this services provided chip?"
+  });
 }
 
 /* ============================================================
@@ -1249,10 +1290,15 @@ function editFaq(id) {
 }
 
 async function deleteFaq(id) {
-  if (!confirm("Delete this FAQ?")) return;
-  await toJson(await adminApiFetch(`${API}/faqs/${id}`, { method: "DELETE" }));
-  if (editingFaqId === Number(id)) resetFaqForm();
-  loadDashboardData();
+  return deleteAdminResource({
+    id,
+    endpoint: (safeId) => `${API}/faqs/${safeId}`,
+    collectionKey: "faqs",
+    confirmMessage: "Delete this FAQ?",
+    afterDelete: (safeId) => {
+      if (editingFaqId === safeId) resetFaqForm();
+    }
+  });
 }
 
 const faqForm = document.getElementById("faqForm");
@@ -1347,10 +1393,15 @@ async function editBlog(id) {
 }
 
 async function deleteBlog(id) {
-  if (!confirm("Delete this blog?")) return;
-  await toJson(await adminApiFetch(`${API}/blogs/${id}`, { method: "DELETE" }));
-  if (editingBlogId === Number(id)) resetBlogForm();
-  loadDashboardData();
+  return deleteAdminResource({
+    id,
+    endpoint: (safeId) => `${API}/blogs/${safeId}`,
+    collectionKey: "blogs",
+    confirmMessage: "Delete this blog?",
+    afterDelete: (safeId) => {
+      if (editingBlogId === safeId) resetBlogForm();
+    }
+  });
 }
 
 document.getElementById("blogForm").addEventListener("submit", async (e) => {
@@ -1443,10 +1494,15 @@ async function editExperience(id) {
 }
 
 async function deleteExperience(id) {
-  if (!confirm("Delete this experience item?")) return;
-  await toJson(await adminApiFetch(`${API}/about/experiences/${id}`, { method: "DELETE" }));
-  if (editingExperienceId === Number(id)) resetExperienceForm();
-  loadDashboardData();
+  return deleteAdminResource({
+    id,
+    endpoint: (safeId) => `${API}/about/experiences/${safeId}`,
+    collectionKey: "aboutExperiences",
+    confirmMessage: "Delete this experience item?",
+    afterDelete: (safeId) => {
+      if (editingExperienceId === safeId) resetExperienceForm();
+    }
+  });
 }
 
 document.getElementById("aboutContentForm").addEventListener("submit", async (e) => {
@@ -1634,6 +1690,36 @@ async function deleteUploadedResume() {
     if (statusEl) statusEl.innerText = `❌ ${error.message}`;
   }
 }
+
+Object.assign(window, {
+  loadDashboardData,
+  logout,
+  deleteContact,
+  updateContactStatus,
+  editReview,
+  deleteReview,
+  resetReviewForm,
+  editProject,
+  deleteProject,
+  resetProjectForm,
+  clearProjectImageSelection,
+  editService,
+  deleteService,
+  resetServiceForm,
+  deleteServiceProvided,
+  editFaq,
+  deleteFaq,
+  resetFaqForm,
+  editBlog,
+  deleteBlog,
+  resetBlogForm,
+  clearBlogImageSelection,
+  editExperience,
+  deleteExperience,
+  resetExperienceForm,
+  clearResumeUploadSelection,
+  deleteUploadedResume
+});
 
 function logout() {
   const returnUrl = sessionStorage.getItem("admin_return_url") || localStorage.getItem("admin_return_url");
