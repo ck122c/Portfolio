@@ -1693,6 +1693,16 @@ async function deleteUploadedResume() {
   }
 }
 
+async function testEmailAlert() {
+  try {
+    const response = await adminApiFetch(`${API}/admin/test-email`, { method: "POST" });
+    const data = await toJson(response);
+    alert(`✅ ${data.message || "Test email sent."}`);
+  } catch (error) {
+    alert(`❌ ${error.message || "Email test failed"}`);
+  }
+}
+
 Object.assign(window, {
   loadDashboardData,
   logout,
@@ -1720,7 +1730,8 @@ Object.assign(window, {
   deleteExperience,
   resetExperienceForm,
   clearResumeUploadSelection,
-  deleteUploadedResume
+  deleteUploadedResume,
+  testEmailAlert
 });
 
 function initAdminActionHandlers() {
@@ -1733,6 +1744,7 @@ function initAdminActionHandlers() {
 
     if (action === "refresh") return loadDashboardData();
     if (action === "logout") return logout();
+    if (action === "test-email") return testEmailAlert();
     if (action === "reset-review") return resetReviewForm();
     if (action === "reset-project") return resetProjectForm();
     if (action === "clear-project-image") return clearProjectImageSelection();

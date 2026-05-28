@@ -317,6 +317,20 @@ function getAlertTransporter() {
   return alertTransporter;
 }
 
+function getMailAlertStatus() {
+  return {
+    nodemailerInstalled: Boolean(nodemailer),
+    mailUserSet: Boolean(MAIL_USER),
+    mailPassSet: Boolean(MAIL_PASS),
+    alertEmailToSet: Boolean(ALERT_EMAIL_TO),
+    mailHost: MAIL_HOST,
+    mailPort: MAIL_PORT,
+    mailSecure: MAIL_SECURE,
+    mailFrom: MAIL_FROM || '',
+    alertEmailTo: ALERT_EMAIL_TO || ''
+  };
+}
+
 function buildAlertEmail(title, fields = {}) {
   const rows = Object.entries(fields)
     .filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== '')
@@ -3049,6 +3063,55 @@ app.get('/api/admin/session', requireAdminAuth, (req, res) => {
     success: true,
     expiresAt: Number(req.adminAuth?.exp || 0)
   });
+});
+
+app.get('/api/admin/mail-status', requireAdminAuth, (_req, res) => {
+  return res.json({
+    success: true,
+    settings: getMailAlertStatus()
+  });
+});
+
+app.post('/api/admin/test-email', requireAdminAuth, async (req, res) => {
+  const status = getMailAlertStatus();
+  const missing = [];
+  if (!status.nodemailerInstalled) missing.push('nodemailer package');
+  if (!status.mailUserSet) missing.push('MAIL_USER');
+  if (!status.mailPassSet) missing.push('MAIL_PASS');
+  if (!status.alertEmailToSet) missing.push('ALERT_EMAIL_TO');
+
+  if (missing.length) {
+    return res.status(400).json({
+      success: false,
+      error: `Mail alerts are not configured. Missing: ${missing.join(', ')}`,
+      settings: status
+    });
+  }
+
+  try {
+    await sendEmailAlert('Test Email Alert', {
+      Message: 'This is a test alert from the portfolio admin panel.',
+      TriggeredBy: 'Admin dashboard',
+      Time: getKolkataTime(),
+      'Mail Host': `${MAIL_HOST}:${MAIL_PORT}`,
+      Recipient: ALERT_EMAIL_TO
+    });
+
+    return res.json({
+      success: true,
+      message: `Test email sent to ${ALERT_EMAIL_TO}`,
+      settings: status
+    });
+  } catch (error) {
+    console.error('❌ Test Email Alert Error:', error);
+    return res.status(500).json({
+      success: false,
+      error: `Email send failed: ${error.message}`,
+      code: error.code || '',
+      response: error.response || '',
+      settings: status
+    });
+  }
 });
 
 app.get('/api/stats', requireAdminAuth, async (_req, res) => {
