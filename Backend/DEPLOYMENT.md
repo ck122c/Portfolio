@@ -42,7 +42,7 @@ MAIL_PORT=465
 MAIL_SECURE=true
 MAIL_USER=your-alert-sender@gmail.com
 MAIL_PASS=your-gmail-app-password
-ALERT_EMAIL_TO=your-alert-inbox@example.com
+ALERT_EMAIL_TO=chandankumar122c@gmail.com
 ```
 
 Use Supabase Dashboard > Connect > Session pooler connection string for `DATABASE_URL`.

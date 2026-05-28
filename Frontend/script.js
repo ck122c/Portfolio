@@ -1545,22 +1545,26 @@ function initContactLocationMap() {
     }
 
     try {
-      const apiBase = "http://localhost:5001";
-     const res = await fetch(`${apiBase}/api/contact`, {
-  method: "POST",   // ✅ THIS WAS MISSING
-  headers: {
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({ name, email, message })
-});
+      const apiBase = getBackendApiBase([
+        typeof window.__API_BASE__ === "string" ? window.__API_BASE__ : "",
+        window.location.origin || "",
+        "http://localhost:5001"
+      ]);
+      const res = await fetch(`${apiBase}/api/contact`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ name, email, message })
+      });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
-      if (data.success) {
+      if (res.ok && data.success) {
         alert("✅ Message sent successfully!");
         contactForm.reset();
       } else {
-        alert("❌ Failed");
+        alert(`❌ ${data.error || "Failed to send message"}`);
       }
 
     } catch (err) {

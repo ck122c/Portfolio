@@ -35,4 +35,4 @@ services:
       - key: MAIL_PASS
         sync: false
       - key: ALERT_EMAIL_TO
-        sync: false
+        value: chandankumar122c@gmail.com
