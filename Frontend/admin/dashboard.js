@@ -1,6 +1,8 @@
 /* ============================================================
    ADMIN DASHBOARD CLIENT SECTION
    ============================================================ */
+window.__ADMIN_DASHBOARD_READY__ = true;
+
 function getAdminApiRoot() {
   const configured = typeof window.__API_BASE__ === "string" ? window.__API_BASE__.trim() : "";
   if (configured) return configured.replace(/\/+$/, "");
@@ -336,13 +338,13 @@ function renderContacts() {
         <td>${escapeHtml(d.name)}</td>
         <td style="color:rgba(0, 255, 204, 0.7)">${escapeHtml(d.email)}</td>
         <td>
-          <select onchange="updateContactStatus(${Number(d.id)}, this.value)">
+          <select data-admin-action="contact-status" data-admin-id="${Number(d.id)}">
             ${["new", "contacted", "converted", "closed"].map((item) => `<option value="${item}" ${item === status ? "selected" : ""}>${item}</option>`).join("")}
           </select>
         </td>
         <td>${escapeHtml(shortText(d.message, 140))}</td>
         <td>
-          <button class="action-btn btn-delete" onclick="deleteContact(${Number(d.id)})">Delete</button>
+          <button class="action-btn btn-delete" data-admin-action="delete-contact" data-admin-id="${Number(d.id)}">Delete</button>
         </td>
       </tr>`;
     });
@@ -365,8 +367,8 @@ function renderReviews() {
         <td>${escapeHtml(shortText(d.text, 120))}</td>
         <td style="color:var(--warning)">${Number(d.rating) || 0} / 5</td>
         <td>
-          <button class="action-btn btn-edit" onclick="editReview(${Number(d.id)}, '${nameEncoded}', '${roleEncoded}', ${Number(d.rating) || 5}, '${textEncoded}')">Edit</button>
-          <button class="action-btn btn-delete" onclick="deleteReview(${Number(d.id)})">Delete</button>
+          <button class="action-btn btn-edit" data-admin-action="edit-review" data-admin-id="${Number(d.id)}" data-admin-name="${nameEncoded}" data-admin-role="${roleEncoded}" data-admin-rating="${Number(d.rating) || 5}" data-admin-text="${textEncoded}">Edit</button>
+          <button class="action-btn btn-delete" data-admin-action="delete-review" data-admin-id="${Number(d.id)}">Delete</button>
         </td>
       </tr>`;
     });
@@ -392,8 +394,8 @@ function renderProjects() {
         <td>${linkCell(d)}</td>
         <td>
           ${detailUrl ? `<a class="action-btn btn-view" href="${detailUrl}" target="_blank" rel="noopener">View</a>` : ""}
-          <button class="action-btn btn-edit" onclick="editProject(${Number(d.id)})">Edit</button>
-          <button class="action-btn btn-delete" onclick="deleteProject(${Number(d.id)})">Delete</button>
+          <button class="action-btn btn-edit" data-admin-action="edit-project" data-admin-id="${Number(d.id)}">Edit</button>
+          <button class="action-btn btn-delete" data-admin-action="delete-project" data-admin-id="${Number(d.id)}">Delete</button>
         </td>
       </tr>`;
     });
@@ -416,8 +418,8 @@ function renderServices() {
         <td>${escapeHtml(d.title)}</td>
         <td>${Number(d.is_active) === 1 ? "Yes" : "No"}</td>
         <td>
-          <button class="action-btn btn-edit" onclick="editService(${Number(d.id)})">Edit</button>
-          <button class="action-btn btn-delete" onclick="deleteService(${Number(d.id)})">Delete</button>
+          <button class="action-btn btn-edit" data-admin-action="edit-service" data-admin-id="${Number(d.id)}">Edit</button>
+          <button class="action-btn btn-delete" data-admin-action="delete-service" data-admin-id="${Number(d.id)}">Delete</button>
         </td>
       </tr>`;
     });
@@ -439,7 +441,7 @@ function renderServiceProvided() {
         <td>${escapeHtml(item.label || "-")}</td>
         <td>${Number(item.display_order || 0)}</td>
         <td>
-          <button class="action-btn btn-delete" onclick="deleteServiceProvided(${Number(item.id)})">Delete</button>
+          <button class="action-btn btn-delete" data-admin-action="delete-service-provided" data-admin-id="${Number(item.id)}">Delete</button>
         </td>
       </tr>`;
     });
@@ -462,8 +464,8 @@ function renderFaqs() {
         <td>${Number(item.is_active) === 1 ? "Yes" : "No"}</td>
         <td>${Number(item.display_order || 0)}</td>
         <td>
-          <button class="action-btn btn-edit" onclick="editFaq(${Number(item.id)})">Edit</button>
-          <button class="action-btn btn-delete" onclick="deleteFaq(${Number(item.id)})">Delete</button>
+          <button class="action-btn btn-edit" data-admin-action="edit-faq" data-admin-id="${Number(item.id)}">Edit</button>
+          <button class="action-btn btn-delete" data-admin-action="delete-faq" data-admin-id="${Number(item.id)}">Delete</button>
         </td>
       </tr>`;
     });
@@ -484,8 +486,8 @@ function renderBlogs() {
         <td>${Number(d.is_published) === 1 ? "Yes" : "No"}</td>
         <td>${linkCell(d)}</td>
         <td>
-          <button class="action-btn btn-edit" onclick="editBlog(${Number(d.id)})">Edit</button>
-          <button class="action-btn btn-delete" onclick="deleteBlog(${Number(d.id)})">Delete</button>
+          <button class="action-btn btn-edit" data-admin-action="edit-blog" data-admin-id="${Number(d.id)}">Edit</button>
+          <button class="action-btn btn-delete" data-admin-action="delete-blog" data-admin-id="${Number(d.id)}">Delete</button>
         </td>
       </tr>`;
     });
@@ -510,8 +512,8 @@ function renderAboutExperiences() {
         <td>${escapeHtml(item.position_title || "-")}</td>
         <td>${Number(item.display_order) || 0}</td>
         <td>
-          <button class="action-btn btn-edit" onclick="editExperience(${Number(item.id)})">Edit</button>
-          <button class="action-btn btn-delete" onclick="deleteExperience(${Number(item.id)})">Delete</button>
+          <button class="action-btn btn-edit" data-admin-action="edit-experience" data-admin-id="${Number(item.id)}">Edit</button>
+          <button class="action-btn btn-delete" data-admin-action="delete-experience" data-admin-id="${Number(item.id)}">Delete</button>
         </td>
       </tr>`;
     });
@@ -1721,6 +1723,57 @@ Object.assign(window, {
   deleteUploadedResume
 });
 
+function initAdminActionHandlers() {
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-admin-action]");
+    if (!trigger) return;
+
+    const action = trigger.dataset.adminAction;
+    const id = Number(trigger.dataset.adminId) || 0;
+
+    if (action === "refresh") return loadDashboardData();
+    if (action === "logout") return logout();
+    if (action === "reset-review") return resetReviewForm();
+    if (action === "reset-project") return resetProjectForm();
+    if (action === "clear-project-image") return clearProjectImageSelection();
+    if (action === "reset-service") return resetServiceForm();
+    if (action === "reset-faq") return resetFaqForm();
+    if (action === "reset-blog") return resetBlogForm();
+    if (action === "clear-blog-image") return clearBlogImageSelection();
+    if (action === "reset-experience") return resetExperienceForm();
+    if (action === "clear-resume-selection") return clearResumeUploadSelection();
+    if (action === "delete-resume") return deleteUploadedResume();
+    if (action === "delete-contact") return deleteContact(id);
+    if (action === "delete-review") return deleteReview(id);
+    if (action === "edit-review") {
+      return editReview(
+        id,
+        trigger.dataset.adminName || "",
+        trigger.dataset.adminRole || "",
+        Number(trigger.dataset.adminRating) || 5,
+        trigger.dataset.adminText || ""
+      );
+    }
+    if (action === "edit-project") return editProject(id);
+    if (action === "delete-project") return deleteProject(id);
+    if (action === "edit-service") return editService(id);
+    if (action === "delete-service") return deleteService(id);
+    if (action === "delete-service-provided") return deleteServiceProvided(id);
+    if (action === "edit-faq") return editFaq(id);
+    if (action === "delete-faq") return deleteFaq(id);
+    if (action === "edit-blog") return editBlog(id);
+    if (action === "delete-blog") return deleteBlog(id);
+    if (action === "edit-experience") return editExperience(id);
+    if (action === "delete-experience") return deleteExperience(id);
+  });
+
+  document.addEventListener("change", (event) => {
+    const trigger = event.target.closest("[data-admin-action='contact-status']");
+    if (!trigger) return;
+    updateContactStatus(Number(trigger.dataset.adminId) || 0, trigger.value);
+  });
+}
+
 function logout() {
   const returnUrl = sessionStorage.getItem("admin_return_url") || localStorage.getItem("admin_return_url");
   clearAdminSession();
@@ -1742,6 +1795,7 @@ function logout() {
   window.location.href = targetUrl;
 }
 
+initAdminActionHandlers();
 initAdminAccessSelector();
 initReviewManager();
 setActiveAdminModule("contacts", { scroll: false });

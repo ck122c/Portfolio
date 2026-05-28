@@ -19,8 +19,8 @@
   </div>
   <h2 class="topbar-title">Admin <span>Control Center</span></h2>
   <div>
-    <button class="btn-refresh" onclick="loadDashboardData()">Refresh</button>
-    <button class="btn-logout" onclick="logout()">Logout</button>
+    <button class="btn-refresh" data-admin-action="refresh">Refresh</button>
+    <button class="btn-logout" data-admin-action="logout">Logout</button>
   </div>
 </div>
 
@@ -130,7 +130,7 @@
     <textarea id="admin-review-text" placeholder="Review text" maxlength="1000" required></textarea>
     <div class="inline-row">
       <button type="submit" class="submit-btn">Save Review</button>
-      <button type="button" class="reset-btn" onclick="resetReviewForm()">Clear Form</button>
+      <button type="button" class="reset-btn" data-admin-action="reset-review">Clear Form</button>
     </div>
     <p class="status-line" id="adminReviewStatus"></p>
   </form>
@@ -173,7 +173,7 @@
 
     <div class="upload-row">
       <input type="file" id="project-image-file" accept="image/png,image/jpeg,image/jpg,image/webp,image/gif" />
-      <button type="button" class="reset-btn" onclick="clearProjectImageSelection()">Clear Image</button>
+      <button type="button" class="reset-btn" data-admin-action="clear-project-image">Clear Image</button>
     </div>
     <p class="upload-hint">Choose an image file. On submit, the image will be saved to the SQL database (max 5MB).</p>
     <p class="upload-meta" id="projectImageMeta"></p>
@@ -189,7 +189,7 @@
     </div>
 
     <button type="submit" class="submit-btn" id="projectSubmitBtn">Add Project</button>
-    <button type="button" class="reset-btn" onclick="resetProjectForm()">Reset</button>
+    <button type="button" class="reset-btn" data-admin-action="reset-project">Reset</button>
     <p class="status-line" id="projectStatus"></p>
   </form>
 
@@ -245,7 +245,7 @@
       <span>Cards automatically show Contact for pricing, Request button, and title/type based image.</span>
     </div>
     <button type="submit" class="submit-btn" id="serviceSubmitBtn">Add Service</button>
-    <button type="button" class="reset-btn" onclick="resetServiceForm()">Reset</button>
+    <button type="button" class="reset-btn" data-admin-action="reset-service">Reset</button>
     <p class="status-line" id="serviceStatus"></p>
   </form>
 
@@ -284,7 +284,7 @@
       <span>Use this for pricing, timeline, support, and revision policy.</span>
     </div>
     <button type="submit" class="submit-btn" id="faqSubmitBtn">Add FAQ</button>
-    <button type="button" class="reset-btn" onclick="resetFaqForm()">Reset</button>
+    <button type="button" class="reset-btn" data-admin-action="reset-faq">Reset</button>
     <p class="status-line" id="faqStatus"></p>
   </form>
 
@@ -314,7 +314,7 @@
 
     <div class="upload-row">
       <input type="file" id="blog-image-file" accept="image/png,image/jpeg,image/jpg,image/webp,image/gif" />
-      <button type="button" class="reset-btn" onclick="clearBlogImageSelection()">Clear Image</button>
+      <button type="button" class="reset-btn" data-admin-action="clear-blog-image">Clear Image</button>
     </div>
     <p class="upload-hint">Choose an image file. On submit, the image will be saved to the SQL database (max 5MB).</p>
     <p class="upload-meta" id="blogImageMeta"></p>
@@ -327,7 +327,7 @@
     </div>
 
     <button type="submit" class="submit-btn" id="blogSubmitBtn">Add Blog</button>
-    <button type="button" class="reset-btn" onclick="resetBlogForm()">Reset</button>
+    <button type="button" class="reset-btn" data-admin-action="reset-blog">Reset</button>
     <p class="status-line" id="blogStatus"></p>
   </form>
 
@@ -371,7 +371,7 @@
     <textarea id="exp-description-input" placeholder="Experience Description (optional)" maxlength="1200"></textarea>
 
     <button type="submit" class="submit-btn" id="experienceSubmitBtn">Add Experience</button>
-    <button type="button" class="reset-btn" onclick="resetExperienceForm()">Reset</button>
+    <button type="button" class="reset-btn" data-admin-action="reset-experience">Reset</button>
     <p class="status-line" id="experienceStatus"></p>
   </form>
 
@@ -389,7 +389,7 @@
 
     <div class="upload-row">
       <input type="file" id="resume-file" accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
-      <button type="button" class="reset-btn" onclick="clearResumeUploadSelection()">Clear File</button>
+      <button type="button" class="reset-btn" data-admin-action="clear-resume-selection">Clear File</button>
     </div>
     <p class="upload-hint">Upload PDF, DOC, DOCX, or TXT resume. For best ATS score, paste the resume text below before uploading.</p>
     <p class="upload-meta" id="resumeUploadMeta">No resume uploaded</p>
@@ -397,13 +397,18 @@
     <textarea id="resume-ats-text" placeholder="Paste resume text here for accurate ATS score. TXT files are read automatically." maxlength="30000"></textarea>
 
     <button type="submit" class="submit-btn" id="resumeUploadSubmitBtn">Upload & Generate ATS Score</button>
-    <button type="button" class="reset-btn" onclick="deleteUploadedResume()">Remove Uploaded CV</button>
+    <button type="button" class="reset-btn" data-admin-action="delete-resume">Remove Uploaded CV</button>
     <a class="reset-btn" href="../resume/resume.html">View Score on Frontend</a>
     <p class="status-line" id="resumeUploadStatus"></p>
   </form>
 </div>
 
-<script src="dashboard.js?v=admin-delete-fix-20260528"></script>
+<script src="dashboard.js?v=admin-button-fix-20260528"></script>
+<script>
+  if (!window.__ADMIN_DASHBOARD_READY__) {
+    document.write('<script src="dashboard.js"><\\/script>');
+  }
+</script>
 
 </body>
 </html>
